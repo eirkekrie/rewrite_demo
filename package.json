@@ -1,0 +1,10 @@
+{
+  "name": "sqlsafe-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local launcher for the Python SQLSafe demo",
+  "scripts": {
+    "dev": "python -B -X utf8 start_demo.py --no-browser",
+    "test": "python -B -X utf8 run_tests.py"
+  }
+}

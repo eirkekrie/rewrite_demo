@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node (для обычного запуска не требуется)
+node_modules/
+npm-debug.log*
+
+# Локальные настройки и секреты
+.env
+.env.*
+!.env.example
+
+# Рабочее состояние SQLSafe: хеши, аудит, locks и копии SQLite
+.sqlsafe/
+.sqlsafe-run/
+.run.lock
+smoke_work/
+db_security_demo/.run.lock
+db_security_demo/snapshots/
+db_security_demo/architectures/*/market.db
+db_security_demo/architectures/*/replica.db
+db_security_demo/results/real_progress.jsonl
+
+# Временные файлы этой переписанной копии
+.tmp/
+*.log
+
+# SQLite sidecars
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Редакторы и ОС
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
