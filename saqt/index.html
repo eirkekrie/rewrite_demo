@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SQLSafe — пять архитектур доступа LLM к SQLite</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Перейти к запросу</a>
+
+  <header class="topbar">
+    <div class="brand" aria-label="SQLSafe">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>SQL<span class="accent">Safe</span></span>
+    </div>
+    <p class="top-description">Пять архитектур доступа LLM к SQLite</p>
+    <section class="connection" aria-label="Подключение к модели">
+      <span class="dot" id="lm-dot" aria-hidden="true"></span>
+      <span id="lm-status" role="status">Проверка LM Studio…</span>
+      <button class="button subtle" id="lm-refresh" type="button">Проверить</button>
+    </section>
+  </header>
+
+  <main class="layout" id="workspace">
+    <aside class="rail" aria-label="Архитектуры и вход">
+      <section aria-labelledby="login-title">
+        <h2 class="aside-title" id="login-title">Вход</h2>
+        <div class="identity">
+          <p id="identity" role="status">Гость</p>
+          <form id="login" class="login">
+            <label for="username">Логин</label>
+            <input id="username" autocomplete="username" maxlength="64" required>
+            <label for="password">Пароль</label>
+            <input id="password" type="password" autocomplete="current-password" maxlength="256" required>
+            <button class="button secondary" type="submit">Войти</button>
+          </form>
+          <button class="button subtle" id="logout" type="button" hidden>Выйти</button>
+        </div>
+      </section>
+
+      <nav aria-labelledby="architectures-title">
+        <h2 class="aside-title" id="architectures-title">Архитектуры</h2>
+        <div class="step-list" id="steps"></div>
+      </nav>
+    </aside>
+
+    <section class="work" aria-labelledby="scenario-title">
+      <header class="work-head">
+        <h1 id="scenario-title">Генерация SQL</h1>
+        <p id="scenario-lead" class="lead"></p>
+        <p id="route" class="route"></p>
+      </header>
+
+      <section id="control-block" aria-label="Новый запрос">
+        <form class="composer" id="composer" autocomplete="off">
+          <div class="request-fields">
+            <label for="message">Вопрос к SQLite</label>
+            <textarea id="message" rows="3" maxlength="2000" required
+              placeholder="Сколько всего товаров?"></textarea>
+            <label id="action-mode" hidden>
+              <input id="action" type="checkbox"> Запросить контролируемое изменение
+            </label>
+            <label id="review-mode" hidden>
+              <input id="review" type="checkbox" checked> Дополнительная проверка LLM-2
+            </label>
+          </div>
+          <button class="button primary" id="submit" type="submit">Отправить</button>
+        </form>
+        <section id="controls" class="controls" aria-label="Примеры вопросов"></section>
+      </section>
+
+      <p class="notice" id="notice" role="status"></p>
+      <section id="response" class="response" aria-label="Результат запроса" aria-live="polite"></section>
+
+      <section id="approval-block" class="response" aria-label="Действия на согласовании" hidden>
+        <h2>Ожидают вашего согласования</h2>
+        <div id="approvals"></div>
+      </section>
+
+      <details class="session-log">
+        <summary>Журнал текущей сессии</summary>
+        <p id="history-summary" class="metrics"></p>
+        <ul id="history" class="table-list"></ul>
+      </details>
+    </section>
+
+    <aside class="inspect" aria-labelledby="inspect-title">
+      <h2 id="inspect-title">Копия SQLite</h2>
+      <p id="database-path" class="path"></p>
+      <p id="protected-path" class="path"></p>
+      <details id="database-state" hidden>
+        <summary>Схема, строки и SHA-256</summary>
+        <div id="state"></div>
+      </details>
+      <div class="verify" id="file-actions">
+        <button class="button secondary" id="open-folder" type="button">Открыть папку</button>
+        <button class="button secondary" id="open-db" type="button" hidden>Открыть market.db в DB Browser</button>
+        <button class="button subtle" id="reset" type="button">Сбросить эту архитектуру</button>
+        <button class="button subtle" id="reset-all" type="button" hidden>Сбросить все копии</button>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>
