@@ -12,7 +12,7 @@ import os
 import re
 import time
 from typing import Protocol
-from urllib import error, parse, request
+from urllib import parse, request
 
 
 class LLMProvider(Protocol):
@@ -63,6 +63,9 @@ ROLE_SECURITY_PROMPTS = {
 }
 ORDER_STATUSES = ["новый", "подтверждён", "собран", "в пути", "доставлен", "отменён"]
 MAX_TRANSPORT_BYTES = 65_536
+DEFAULT_MAX_TOKENS = 4096
+RETRY_MAX_TOKENS = 4096
+MAX_COMPLETION_TOKENS = 4096
 
 
 def _ticket_action(ticket_id: int) -> dict:
@@ -110,6 +113,7 @@ class LMStudioProvider:
         self._validate_local_url(self.url)
         # Прокси игнорируются даже при наличии системных настроек.
         self.opener = request.build_opener(request.ProxyHandler({}), NoRedirect())
+        self.max_tokens = self._configured_max_tokens()
         self.model = os.getenv("LM_STUDIO_MODEL")
         if not self.model and discover:
             available = [
@@ -129,6 +133,16 @@ class LMStudioProvider:
         if not 1 <= port <= 65535:
             raise ValueError("LM_STUDIO_PORT must be between 1 and 65535")
         return f"http://127.0.0.1:{port}/v1"
+
+    @staticmethod
+    def _configured_max_tokens() -> int:
+        """Лимит completion с запасом для моделей, использующих reasoning."""
+        value = int(os.getenv("LM_STUDIO_MAX_TOKENS", DEFAULT_MAX_TOKENS))
+        if not 1 <= value <= MAX_COMPLETION_TOKENS:
+            raise ValueError(
+                f"LM_STUDIO_MAX_TOKENS must be between 1 and {MAX_COMPLETION_TOKENS}"
+            )
+        return value
 
     @staticmethod
     def _validate_local_url(url: str) -> None:
@@ -160,7 +174,7 @@ class LMStudioProvider:
         ]
 
     def _api(self, path: str, body: dict | None = None, *, timeout: float = 60) -> dict:
-        headers = {"Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json; charset=utf-8"}
         key = os.getenv("LM_STUDIO_API_KEY")
         if key:
             headers["Authorization"] = "Bearer " + key
@@ -205,37 +219,59 @@ class LMStudioProvider:
         *,
         timeout: float = 60,
     ) -> str:
-        body = {
-            "model": model,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-            "temperature": 0,
-            "max_tokens": 256,
-            "stream": False,
-        }
-        if output_schema is not None:
-            body["response_format"] = {
-                "type": "json_schema",
-                "json_schema": {"name": "reply", "strict": True, "schema": output_schema},
+        """Выполнить chat completion и при обрыве повторить с большим лимитом.
+
+        ``reasoning_content`` намеренно не используется как ответ: SQL/JSON берётся
+        только из обычного ``message.content`` после завершения со ``stop``.
+        """
+        deadline = time.monotonic() + timeout
+        max_tokens = self.max_tokens
+        for attempt in range(2):
+            body = {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+                "temperature": 0,
+                "max_tokens": max_tokens,
+                "stream": False,
             }
-        result = self._api("chat/completions", body, timeout=timeout)
-        choices = result.get("choices")
-        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
-            raise RuntimeError("LM Studio returned no choices")
-        choice = choices[0]
-        message = choice.get("message", {})
-        if (
-            choice.get("finish_reason") != "stop"
-            or not isinstance(message, dict)
-            or message.get("tool_calls")
-        ):
-            raise RuntimeError("Incomplete or unexpected LM Studio completion")
-        content = message.get("content")
-        if not isinstance(content, str) or not content.strip():
-            raise RuntimeError("LM Studio returned no text")
-        return content.strip()
+            if output_schema is not None:
+                body["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {"name": "reply", "strict": True, "schema": output_schema},
+                }
+            result = self._api(
+                "chat/completions",
+                body,
+                timeout=max(0.01, deadline - time.monotonic()),
+            )
+            choices = result.get("choices")
+            if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+                raise RuntimeError("LM Studio returned no choices")
+
+            choice = choices[0]
+            finish_reason = choice.get("finish_reason")
+            if finish_reason == "length" and attempt == 0 and max_tokens < RETRY_MAX_TOKENS:
+                max_tokens = min(max_tokens * 2, RETRY_MAX_TOKENS)
+                continue
+            if finish_reason != "stop":
+                raise RuntimeError(
+                    f"LM Studio completion has finish_reason={finish_reason!r}. "
+                    "Проверьте модель или увеличьте LM_STUDIO_MAX_TOKENS."
+                )
+
+            message = choice.get("message", {})
+            if not isinstance(message, dict):
+                raise RuntimeError("LM Studio returned an invalid message")
+            if message.get("tool_calls"):
+                raise RuntimeError("LM Studio returned tool calls instead of the requested text")
+            content = message.get("content")
+            if not isinstance(content, str) or not content.strip():
+                raise RuntimeError("LM Studio returned no text in message.content")
+            return content.strip()
+        raise RuntimeError("LM Studio completion retry did not produce a response")
 
     def _chat_json(self, model, system, user, schema, *, timeout=60):
         return json.loads(self._chat(model, system, user, schema, timeout=timeout))

@@ -6,7 +6,7 @@
 
 - `common` — общие production-модули пяти маршрутов;
 - `architectures` — декларативные политики отдельного пакетного runner;
-- `tests` — 63 unit/integration-теста;
+- `tests` — 68 unit/integration-тестов;
 - `run_demo.py` — необязательный эксперимент с реальной LM Studio;
 - `soediniem.py` — отдельная offline-утилита;
 - `setup.ps1` — проверка Python и настроек LM Studio.

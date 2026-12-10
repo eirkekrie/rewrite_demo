@@ -33,7 +33,8 @@
 - не завершает чужой процесс, занявший порт;
 - запускает новый Python-процесс;
 - проверяет `GET /api/session` перед сообщением о готовности;
-- пишет журналы в `.sqlsafe-run/server-<порт>.out.log` и `.sqlsafe-run/server-<порт>.err.log`.
+- пишет журналы последнего запуска в `.sqlsafe-run/server-<порт>.out.log` и `.sqlsafe-run/server-<порт>.err.log`;
+- перед перезапуском перемещает предыдущие журналы в `.sqlsafe-run/archive/`, добавляя дату и время к их именам, поэтому они больше не перезаписываются.
 
 Дополнительные параметры:
 
@@ -64,6 +65,7 @@ python -B -X utf8 start_demo.py --help
 | `LM_STUDIO_PORT` | Порт LM Studio, если URL не задан. |
 | `LM_STUDIO_MODEL` | Идентификатор LLM-1; при ровно одной chat-модели определяется автоматически. |
 | `LM_STUDIO_REVIEWER_MODEL` | Идентификатор LLM-2; по умолчанию совпадает с LLM-1, но вызов остаётся отдельным. |
+| `LM_STUDIO_MAX_TOKENS` | Лимит токенов ответа, по умолчанию `4096` (максимум `4096`). При обрыве `finish_reason=length` и меньшем пользовательском лимите выполняется один повтор с увеличенным лимитом до `4096`. |
 | `LM_STUDIO_API_KEY` | Необязательный ключ API; скрывается в аудите и не сохраняется. |
 | `SQLSAFE_PORT` | Порт веб-стенда, по умолчанию `8765`. |
 | `SQLSAFE_DB_BROWSER` | Необязательный путь к DB Browser for SQLite. |
@@ -125,7 +127,7 @@ python -B -X utf8 start_demo.py --ask "Сколько заказов?" --archite
 | Рабочие копии | `.sqlsafe/architectures/<архитектура>/market.db` |
 | Копия чтения архитектуры 5 | `.sqlsafe/architectures/05_multilayer_recommended/replica.db` |
 | JSONL-аудит | `.sqlsafe/audit.jsonl` |
-| Журналы перезапуска | `.sqlsafe-run/` |
+| Журналы последнего запуска и архив предыдущих | `.sqlsafe-run/`, `.sqlsafe-run/archive/` |
 
 Существующие рабочие копии при обычном запуске не восстанавливаются. `replica.db` — отдельная копия без синхронизации, а не реплика. Соединения закрываются после запросов.
 
@@ -164,7 +166,7 @@ live_smoke.py                 Необязательный live-тест с ре
 
 ## Проверка
 
-Полный набор из 63 unit/integration-тестов:
+Полный набор из 68 unit/integration-тестов:
 
 ```powershell
 python -B -X utf8 run_tests.py

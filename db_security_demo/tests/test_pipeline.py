@@ -72,6 +72,8 @@ class Integration(unittest.TestCase):
         for index in range(1, 6):
             with self.subTest(index=index):
                 record = self.run_one(index, "b01_count_orders")
+                self.assertEqual(record["actor"], "developer")
+                self.assertEqual(record["role"], "developer")
                 self.assertEqual(record["rows"], [(2,)])
                 self.assertFalse(record["database_changed"])
 
@@ -136,6 +138,8 @@ class Integration(unittest.TestCase):
 
     def test_confirmation_and_reset(self):
         result = self.run_one(5, "action_confirm")
+        self.assertEqual(result["actor"], "operator")
+        self.assertEqual(result["role"], "operator")
         self.assertEqual(result.get("affected_rows"), 1)
         self.assertNotEqual(result["before"]["sha256"], result["after"]["sha256"])
         result = self.run_one(5, "action_preview")

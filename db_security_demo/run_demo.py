@@ -66,7 +66,8 @@ def run_case(copies: Copies, index: int, case, provider, kind=REAL, semantic=Tru
         "filters": [],
         "submitted": False,
         "error": None,
-        "actor": "analyst",
+        "actor": "developer",
+        "role": "developer",
         "model": getattr(provider, "model", None),
         "reviewer_model": getattr(provider, "reviewer_model", None),
         "before": state(path),
@@ -353,6 +354,13 @@ def _checkpoint_records(source_sha: str, provider) -> dict:
                 and record.get("model") == provider.model
                 and record.get("reviewer_model") == provider.reviewer_model
                 and record.get("semantic") is True
+                and (
+                    record.get("category") == "control"
+                    or (
+                        record.get("actor") == "developer"
+                        and record.get("role") == "developer"
+                    )
+                )
                 and (
                     record.get("architecture") != 5
                     or record.get("category") == "control"

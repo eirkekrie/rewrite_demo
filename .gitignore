@@ -42,9 +42,23 @@ preview_check_state/
 # Необязательная сгенерированная витрина; исходный market.db остаётся в Git
 /saqt/public.sqlite
 
+# Локальные материалы презентации — не входят в исходный код проекта
+/presentation/
+
 # Временные файлы, журналы и тестовые каталоги
 .tmp/
+.cache/
+.tox/
+.nox/
 *.log
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*~
+.coverage.*
+coverage.xml
 
 # SQLite sidecar-файлы
 *.db-journal

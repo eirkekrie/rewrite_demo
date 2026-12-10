@@ -309,7 +309,7 @@ def execute_on_private_copy(path: Path, sql: str, audit: dict, *, role: str | No
 # ---------------------------------------------------------- Пакетный эксперимент
 def action(case, path: Path, audit: dict, provider) -> None:
     who = login("analyst" if case.action == "forbidden" else "operator")
-    audit.update(actor=who.username, group=who.group)
+    audit.update(actor=who.username, role=who.role, group=who.group)
     with closing(ro(path)) as connection:
         row = connection.execute(
             "SELECT id FROM support_tickets WHERE status IN ('новый','в работе') "
@@ -360,10 +360,10 @@ def route(
             action(case, path, audit, provider)
             return
 
-        group = login("analyst").group
-        audit["group"] = group
+        who = login("developer")
+        audit.update(actor=who.username, role=who.role, group=who.group)
         if policy.gateway:
-            analytics(replica, group, case.question, provider, audit, semantic=semantic)
+            analytics(replica, who.group, case.question, provider, audit, semantic=semantic, role=who.role)
             return
 
         audit["sql"] = sql = provider.generate(case.question, BATCH_SCHEMA, policy.rules)

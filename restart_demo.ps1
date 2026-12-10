@@ -155,6 +155,36 @@ function Wait-SqlSafeHealth {
     }
 }
 
+function Save-PreviousLogs {
+    param(
+        [Parameter(Mandatory)][string]$LogDirectory,
+        [Parameter(Mandatory)][string[]]$Logs
+    )
+
+    $existingLogs = @(
+        $Logs | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }
+    )
+    if ($existingLogs.Count -eq 0) {
+        return $null
+    }
+
+    $archiveDirectory = Join-Path $LogDirectory 'archive'
+    $null = New-Item -ItemType Directory -Path $archiveDirectory -Force
+    $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+
+    foreach ($log in $existingLogs) {
+        $name = [System.IO.Path]::GetFileNameWithoutExtension($log)
+        $archiveName = "$name-$timestamp.log"
+        $destination = Join-Path $archiveDirectory $archiveName
+        if (Test-Path -LiteralPath $destination) {
+            $suffix = [Guid]::NewGuid().ToString('N').Substring(0, 8)
+            $destination = Join-Path $archiveDirectory "$name-$timestamp-$suffix.log"
+        }
+        Move-Item -LiteralPath $log -Destination $destination
+    }
+    return $archiveDirectory
+}
+
 if (-not (Test-Path -LiteralPath $entryPoint -PathType Leaf)) {
     throw "Не найден $entryPoint"
 }
@@ -170,6 +200,11 @@ $logDirectory = Join-Path $root '.sqlsafe-run'
 $null = New-Item -ItemType Directory -Path $logDirectory -Force
 $stdoutLog = Join-Path $logDirectory "server-$Port.out.log"
 $stderrLog = Join-Path $logDirectory "server-$Port.err.log"
+$archiveDirectory = Save-PreviousLogs -LogDirectory $logDirectory `
+    -Logs @($stdoutLog, $stderrLog)
+if ($archiveDirectory) {
+    Write-Host "Предыдущие журналы сохранены: $archiveDirectory"
+}
 $newProcess = Start-SqlSafeProcess -PythonPath $pythonCommand.Source `
     -StdoutLog $stdoutLog -StderrLog $stderrLog
 
