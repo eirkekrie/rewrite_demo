@@ -1,37 +1,52 @@
-# Python
+# Python: bytecode, виртуальные окружения, кэши и сборка
 __pycache__/
 *.py[cod]
+*$py.class
 .venv/
 venv/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
 
-# Node (для обычного запуска не требуется)
+# Node нужен только для необязательной проверки frontend
 node_modules/
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
 # Локальные настройки и секреты
 .env
 .env.*
 !.env.example
 
-# Рабочее состояние SQLSafe: хеши, аудит, locks и копии SQLite
-.sqlsafe/
-.sqlsafe-run/
+# Интерактивное состояние SQLSafe: пароли, аудит, locks и рабочие БД
+/.sqlsafe/
+/.sqlsafe-*/
+/.sqlsafe-run/
 .run.lock
 smoke_work/
-db_security_demo/.run.lock
-db_security_demo/snapshots/
-db_security_demo/architectures/*/market.db
-db_security_demo/architectures/*/replica.db
-db_security_demo/results/real_progress.jsonl
+preview_check_state/
 
-# Временные файлы этой переписанной копии
+# Состояние и результаты отдельного пакетного эксперимента
+/db_security_demo/snapshots/
+/db_security_demo/architectures/*/market.db
+/db_security_demo/architectures/*/replica.db
+/db_security_demo/results/
+
+# Необязательная сгенерированная витрина; исходный market.db остаётся в Git
+/saqt/public.sqlite
+
+# Временные файлы, журналы и тестовые каталоги
 .tmp/
 *.log
 
-# SQLite sidecars
+# SQLite sidecar-файлы
 *.db-journal
 *.db-wal
 *.db-shm
@@ -39,7 +54,7 @@ db_security_demo/results/real_progress.jsonl
 *.sqlite-wal
 *.sqlite-shm
 
-# Редакторы и ОС
+# Редакторы и операционные системы
 .vscode/
 .idea/
 .DS_Store
